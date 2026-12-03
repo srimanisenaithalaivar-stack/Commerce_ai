@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Personalized academic preferences, memory, and study progress for a Commerce AI student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "board": { "type": "string", "enum": ["HSC", "CBSE", "ICSE", "ISC", "OTHER"] },
+        "classLevel": { "type": "string", "enum": ["CLASS_11", "CLASS_12"] },
+        "preferredLanguage": { "type": "string", "enum": ["ENGLISH", "HINDI", "MARATHI"] },
+        "themeMode": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
+        "responseDepth": { "type": "string", "enum": ["EXAM_FOCUSED", "STEP_BY_STEP", "CONCISE", "DEEP_CONCEPT"] },
+        "selectedSubjects": { "type": "array" },
+        "weakTopics": { "type": "array" },
+        "dailyGoalMinutes": { "type": "integer" },
+        "todayStudiedMinutes": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "displayName", "board", "classLevel", "preferredLanguage",
+        "themeMode", "responseDepth", "selectedSubjects", "weakTopics",
+        "dailyGoalMinutes", "todayStudiedMinutes", "streakDays", "createdAt", "updatedAt"
+      ]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "AI-generated or user-edited Commerce revision note saved for offline and cloud access.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "board": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "language": { "type": "string" },
+        "lengthMode": { "type": "string", "enum": ["SHORT_REVISION", "DETAILED", "FORMULAS_DEFINITIONS"] },
+        "difficulty": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "EXAM_READY"] },
+        "contentMarkdown": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["AI_GENERATED", "DOCUMENT_SUMMARY", "MANUAL"] },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "subject", "chapter", "board", "classLevel",
+        "language", "lengthMode", "difficulty", "contentMarkdown", "sourceType",
+        "pinned", "createdAt", "updatedAt"
+      ]
+    },
+    "TestResult": {
+      "title": "TestResult",
+      "description": "Completed practice test or mock examination score with weak-topic analytics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "board": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "mode": { "type": "string", "enum": ["MCQ", "CHAPTER_TEST", "SUBJECT_TEST", "TIMED_MOCK"] },
+        "totalQuestions": { "type": "integer" },
+        "correctAnswers": { "type": "integer" },
+        "scorePercent": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "weakTopicsDetected": { "type": "array" },
+        "summaryFeedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "subject", "chapter", "board", "classLevel",
+        "mode", "totalQuestions", "correctAnswers", "scorePercent",
+        "durationSeconds", "weakTopicsDetected", "summaryFeedback", "createdAt", "updatedAt"
+      ]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "Study planner task or daily study goal item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "scheduledDate": { "type": "string" },
+        "estimatedMinutes": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "subject", "chapter", "scheduledDate",
+        "estimatedMinutes", "priority", "completed", "createdAt", "updatedAt"
+      ]
+    },
+    "StudyDocument": {
+      "title": "StudyDocument",
+      "description": "Uploaded PDF textbook, notes, or question paper metadata and extracted summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "docCategory": { "type": "string", "enum": ["TEXTBOOK", "NOTES", "ASSIGNMENT", "QUESTION_PAPER", "REFERENCE"] },
+        "subject": { "type": "string" },
+        "pageCount": { "type": "integer" },
+        "summary": { "type": "string" },
+        "keyConcepts": { "type": "array" },
+        "localFileName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "fileName", "docCategory", "subject", "pageCount",
+        "summary", "keyConcepts", "localFileName", "createdAt", "updatedAt"
+      ]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "AI Tutor, Question Solver, or Document Q&A conversation session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "mode": { "type": "string", "enum": ["TUTOR", "SOLVER", "DOC_QA"] },
+        "lastMessagePreview": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "mode", "lastMessagePreview", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a ChatSession.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ASSISTANT"] },
+        "text": { "type": "string" },
+        "hasAttachment": { "type": "boolean" },
+        "attachmentLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "text", "hasAttachment", "attachmentLabel", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Student profile and academic memory."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Saved study notes."
+    },
+    "/users/{userId}/testResults/{resultId}": {
+      "schema": { "$ref": "#/entities/TestResult" },
+      "description": "Practice test history and analytics."
+    },
+    "/users/{userId}/studyTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "Study planner tasks."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/StudyDocument" },
+      "description": "Uploaded PDF document intelligence records."
+    },
+    "/users/{userId}/chatSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "AI Tutor conversation sessions."
+    },
+    "/users/{userId}/chatSessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside an AI Tutor session."
+    }
+  }
+}

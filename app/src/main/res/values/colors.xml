@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian_bg">#FF080D0B</color>
+    <color name="forest_surface">#FF101915</color>
+    <color name="emerald_primary">#FF16C784</color>
+    <color name="emerald_secondary">#FF0EA66B</color>
+    <color name="ivory_text">#FFF3F7F4</color>
+    <color name="sage_muted">#FF9BAAA2</color>
+</resources>

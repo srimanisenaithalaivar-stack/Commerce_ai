@@ -1,0 +1,167 @@
+name: Publish COMMERCE AI Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "apk-distribution/app-debug.apk"
+      - "apk-distribution/SHA256SUMS.txt"
+      - ".github/workflows/publish-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-apk:
+    name: Validate & Publish Prebuilt Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate prebuilt APK and SHA256SUMS.txt
+        id: validate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK_PATH="apk-distribution/app-debug.apk"
+          SUMS_PATH="apk-distribution/SHA256SUMS.txt"
+
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error file=${APK_PATH}::Prebuilt APK not found at ${APK_PATH}. Refusing to create an empty release."
+            exit 1
+          fi
+
+          if [ ! -s "$APK_PATH" ]; then
+            echo "::error file=${APK_PATH}::Prebuilt APK at ${APK_PATH} is empty (0 bytes)."
+            exit 1
+          fi
+
+          if [ ! -f "$SUMS_PATH" ]; then
+            echo "::error file=${SUMS_PATH}::Missing checksum manifest at ${SUMS_PATH}."
+            exit 1
+          fi
+
+          (
+            cd apk-distribution
+            if ! sha256sum -c SHA256SUMS.txt; then
+              echo "::error file=${SUMS_PATH}::SHA-256 checksum verification failed for app-debug.apk."
+              exit 1
+            fi
+          )
+
+          if ! unzip -tq "$APK_PATH"; then
+            echo "::error file=${APK_PATH}::APK ZIP integrity verification failed."
+            exit 1
+          fi
+
+          APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
+          APK_BYTES="$(wc -c < "$APK_PATH" | tr -d '[:space:]')"
+          APK_HUMAN="$(ls -lh "$APK_PATH" | awk '{print $5}')"
+
+          BASE_TAG="commerce-ai-apk-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          RELEASE_TAG="$BASE_TAG"
+          EXISTING_REMOTE_TAG="$(git ls-remote --tags origin "refs/tags/${RELEASE_TAG}" 2>/dev/null || true)"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1 || [ -n "$EXISTING_REMOTE_TAG" ]; then
+            RELEASE_TAG="${BASE_TAG}-${GITHUB_RUN_ID}"
+            echo "::notice::Tag ${BASE_TAG} already exists; using unique tag ${RELEASE_TAG}."
+          fi
+
+          {
+            echo "apk_sha256=${APK_SHA256}"
+            echo "apk_bytes=${APK_BYTES}"
+            echo "apk_human=${APK_HUMAN}"
+            echo "release_tag=${RELEASE_TAG}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release and upload APK assets
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.validate.outputs.release_tag }}
+          APK_SHA256: ${{ steps.validate.outputs.apk_sha256 }}
+          APK_BYTES: ${{ steps.validate.outputs.apk_bytes }}
+          APK_HUMAN: ${{ steps.validate.outputs.apk_human }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          NOTES_FILE="${RUNNER_TEMP:-/tmp}/release-notes.md"
+          printf '%s\n' \
+            "Automated release of the verified prebuilt **COMMERCE AI** Android debug APK." \
+            "" \
+            "- **APK Asset:** \`app-debug.apk\`" \
+            "- **Checksums Asset:** \`SHA256SUMS.txt\`" \
+            "- **Size:** ${APK_HUMAN} (${APK_BYTES} bytes)" \
+            "- **SHA-256:** \`${APK_SHA256}\`" \
+            "- **Direct Download:** https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/app-debug.apk" \
+            > "$NOTES_FILE"
+
+          if ! RELEASE_URL="$(gh release create "$RELEASE_TAG" \
+            "apk-distribution/app-debug.apk" \
+            "apk-distribution/SHA256SUMS.txt" \
+            --title "COMMERCE AI Debug APK (${RELEASE_TAG})" \
+            --notes-file "$NOTES_FILE" \
+            --latest)"; then
+            echo "::error::Failed to create GitHub Release '${RELEASE_TAG}'. Ensure Settings -> Actions -> General -> Workflow permissions allows Read and write permissions."
+            exit 1
+          fi
+
+          ASSET_NAMES="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+          echo "$ASSET_NAMES"
+          if ! printf '%s\n' "$ASSET_NAMES" | grep -Fxq "app-debug.apk"; then
+            echo "::error::Release '${RELEASE_TAG}' does not contain expected asset 'app-debug.apk'."
+            exit 1
+          fi
+          if ! printf '%s\n' "$ASSET_NAMES" | grep -Fxq "SHA256SUMS.txt"; then
+            echo "::error::Release '${RELEASE_TAG}' does not contain expected asset 'SHA256SUMS.txt'."
+            exit 1
+          fi
+
+          echo "release_url=${RELEASE_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Write release summary
+        if: success()
+        env:
+          RELEASE_TAG: ${{ steps.validate.outputs.release_tag }}
+          APK_SHA256: ${{ steps.validate.outputs.apk_sha256 }}
+          APK_BYTES: ${{ steps.validate.outputs.apk_bytes }}
+          APK_HUMAN: ${{ steps.validate.outputs.apk_human }}
+          RELEASE_URL: ${{ steps.release.outputs.release_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "## COMMERCE AI — GitHub APK Release Summary"
+            echo ""
+            echo "| Field | Value |"
+            echo "| :--- | :--- |"
+            echo "| **Application Name** | COMMERCE AI |"
+            echo "| **Release Tag** | \`${RELEASE_TAG}\` |"
+            echo "| **APK Asset** | \`app-debug.apk\` |"
+            echo "| **Checksum Asset** | \`SHA256SUMS.txt\` |"
+            echo "| **APK Size** | ${APK_HUMAN} (${APK_BYTES} bytes) |"
+            echo "| **SHA-256 Checksum** | \`${APK_SHA256}\` |"
+            echo "| **GitHub Release Page** | ${RELEASE_URL} |"
+            echo "| **Direct APK Download URL** | https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/app-debug.apk |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report failure diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "## COMMERCE AI — APK Release Failed"
+            echo ""
+            echo "Check the failed step logs above. Common causes:"
+            echo "1. \`apk-distribution/app-debug.apk\` or \`apk-distribution/SHA256SUMS.txt\` was missing or out of sync in the commit."
+            echo "2. Repository **Settings -> Actions -> General -> Workflow permissions** is set to read-only instead of **Read and write permissions**."
+          } >> "$GITHUB_STEP_SUMMARY"

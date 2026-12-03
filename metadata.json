@@ -1,0 +1,6 @@
+{
+  "name": "Commerce AI",
+  "description": "AI-powered Commerce education companion for Class 11 and 12 students with AI tutoring, step-by-step question solving, exam prep, PDF intelligence, notes generator, practice tests, and smart study planning.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
