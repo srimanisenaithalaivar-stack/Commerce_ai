@@ -208,15 +208,23 @@ class CommerceAiService {
     private val primaryDocModel by lazy { createDocumentModel(PRIMARY_MODEL, ThinkingLevel.LOW) }
     private val fallbackDocModel by lazy { createDocumentModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL) }
 
-    private fun isTransientAiFailure(e: Exception): Boolean {
+    internal fun isTransientServerErrorMessage(rawMessage: String?): Boolean {
+        val message = rawMessage.orEmpty().lowercase()
+        if ("app check" in message ||
+            "appcheck" in message ||
+            "attestation" in message ||
+            NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)
+        ) {
+            return false
+        }
+        return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
+            TRANSIENT_SERVER_ERROR_PHRASES.any { it in message }
+    }
+
+    internal fun isTransientAiFailure(e: Exception): Boolean {
         if (e is RequestTimeoutException || e is QuotaExceededException) return true
         if (e is ServerException) {
-            val message = e.message.orEmpty().lowercase()
-            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
-                return false
-            }
-            return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
-                TRANSIENT_SERVER_ERROR_PHRASES.any { it in message }
+            return isTransientServerErrorMessage(e.message)
         }
         return false
     }
@@ -234,7 +242,10 @@ class CommerceAiService {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!isTransientAiFailure(e)) throw e
+            if (!isTransientAiFailure(e)) {
+                Log.e(TAG, "Primary model failed with non-transient error: ${e.message}", e)
+                throw e
+            }
             Log.w(TAG, "Primary model hit transient failure; falling back", e)
         }
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
