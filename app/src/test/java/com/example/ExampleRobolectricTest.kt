@@ -39,6 +39,30 @@ class ExampleRobolectricTest {
     }
 
     @Test
+    fun `configureAppCheck clears stale random debug secret when launched without harness intent token`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        if (FirebaseApp.getApps(context).isEmpty()) {
+            FirebaseApp.initializeApp(context)
+        }
+        val persistenceKey = FirebaseApp.getInstance().persistenceKey
+        val debugPrefs = context.getSharedPreferences(
+            "com.google.firebase.appcheck.debug.store.$persistenceKey",
+            Context.MODE_PRIVATE
+        )
+        val harnessPrefs = context.getSharedPreferences(
+            "commerce_ai_appcheck_prefs",
+            Context.MODE_PRIVATE
+        )
+        debugPrefs.edit().putString("com.google.firebase.appcheck.debug.DEBUG_SECRET", "stale-uuid").commit()
+        harnessPrefs.edit().clear().commit()
+
+        configureAppCheck(context, Intent())
+
+        assertFalse(debugPrefs.contains("com.google.firebase.appcheck.debug.DEBUG_SECRET"))
+        assertFalse(harnessPrefs.getBoolean("harness_debug_token_configured", false))
+    }
+
+    @Test
     fun `configureAppCheck initializes firebase and persists intent debug secret synchronously`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val syntheticTestToken = "00000000-0000-0000-0000-000000000000"
@@ -52,10 +76,15 @@ class ExampleRobolectricTest {
             "com.google.firebase.appcheck.debug.store.$persistenceKey",
             Context.MODE_PRIVATE
         )
+        val harnessPrefs = context.getSharedPreferences(
+            "commerce_ai_appcheck_prefs",
+            Context.MODE_PRIVATE
+        )
         assertEquals(
             syntheticTestToken,
             prefs.getString("com.google.firebase.appcheck.debug.DEBUG_SECRET", null)
         )
+        assertTrue(harnessPrefs.getBoolean("harness_debug_token_configured", false))
     }
 
     @Test
